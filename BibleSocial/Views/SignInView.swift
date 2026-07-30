@@ -9,13 +9,11 @@ struct SignInView: View {
     var body: some View {
         VStack(spacing: 28) {
             Spacer()
-            VStack(spacing: 14) {
-                Image(systemName: "book.closed.fill")
-                    .font(.system(size: 56))
-                    .foregroundStyle(Brand.gold)
-                Text("Bible Social")
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(Brand.cream)
+            VStack(spacing: 18) {
+                Image("BibleSocial")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 220)
                 Text("Read, react, and discuss Scripture together.")
                     .font(.subheadline)
                     .foregroundStyle(Brand.creamDim)
