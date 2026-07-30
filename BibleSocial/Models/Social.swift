@@ -39,26 +39,3 @@ struct Comment: Identifiable, Decodable {
 
 /// Aggregated reaction counts for one verse (kind → count).
 typealias ReactionCounts = [String: Int]
-
-/// An anonymous, per-install identity for the MVP — enough to react/comment and have a stable handle,
-/// upgradeable to Sign in with Apple later. No account, no PII.
-enum AnonIdentity {
-    static var userID: String {
-        let key = "bs_user_id"
-        if let existing = UserDefaults.standard.string(forKey: key) { return existing }
-        let id = UUID().uuidString
-        UserDefaults.standard.set(id, forKey: key)
-        return id
-    }
-
-    static var handle: String {
-        get {
-            let key = "bs_handle"
-            if let existing = UserDefaults.standard.string(forKey: key) { return existing }
-            let generated = "Reader \(Int.random(in: 1000...9999))"
-            UserDefaults.standard.set(generated, forKey: key)
-            return generated
-        }
-        set { UserDefaults.standard.set(newValue, forKey: "bs_handle") }
-    }
-}

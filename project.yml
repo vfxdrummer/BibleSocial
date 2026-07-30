@@ -23,3 +23,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    entitlements:
+      path: BibleSocial/BibleSocial.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
