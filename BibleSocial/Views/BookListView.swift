@@ -27,6 +27,7 @@ struct BookListView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .navigationTitle("Bible Social")
+        .navigationBarTitleDisplayMode(.inline)
         .brandBackground()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
