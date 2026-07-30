@@ -11,6 +11,16 @@ struct BookListView: View {
 
     var body: some View {
         List {
+            Section {
+                NavigationLink {
+                    TrendingView()
+                } label: {
+                    Label("Trending", systemImage: "flame.fill")
+                        .font(.headline)
+                        .foregroundStyle(Brand.gold)
+                }
+                .listRowBackground(Brand.navy)
+            }
             section("Old Testament", books.filter { !$0.isNewTestament })
             section("New Testament", books.filter { $0.isNewTestament })
         }

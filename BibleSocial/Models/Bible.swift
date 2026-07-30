@@ -30,6 +30,7 @@ struct Verse: Identifiable, Hashable {
 final class BibleStore {
     static let shared = BibleStore()
     private(set) var books: [Book] = []
+    private var booksByAbbrev: [String: Book] = [:]
 
     private struct RawBook: Decodable {
         let abbrev: String
@@ -57,6 +58,15 @@ final class BibleStore {
             let name = index < Self.names.count ? Self.names[index] : rawBook.abbrev
             return Book(index: index, abbrev: rawBook.abbrev, name: name, chapters: cleaned)
         }
+        booksByAbbrev = Dictionary(books.map { ($0.abbrev, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Resolve a verse id like "jn.3.16" back to a typed `Verse` (for the trending feed).
+    func verse(id: String) -> Verse? {
+        let parts = id.split(separator: ".")
+        guard parts.count == 3, let book = booksByAbbrev[String(parts[0])],
+              let chapter = Int(parts[1]), let number = Int(parts[2]) else { return nil }
+        return verses(book: book, chapter: chapter).first { $0.number == number }
     }
 
     /// The KJV source marks translator-supplied words with { }; drop them for clean reading.
