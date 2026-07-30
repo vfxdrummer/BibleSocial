@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The active "lens" — whose reactions/comments you see, and (crucially) the audience you post to.
-/// The lens you're viewing in is the audience your new content is scoped to. Phase 2 adds groups.
+/// The lens you're viewing in is the audience your new content is scoped to.
 @Observable
 @MainActor
 final class AppLens {
@@ -11,28 +11,65 @@ final class AppLens {
     enum Selection: Equatable {
         case publicAll
         case justMe
-        // case group(id: String, name: String)   // Phase 2
+        case group(id: String, name: String)
 
-        var audience: String { self == .justMe ? "private" : "public" }
-        var title: String { self == .justMe ? "Just me" : "Public" }
-        var icon: String { self == .justMe ? "lock.fill" : "globe" }
+        var audience: String {
+            switch self {
+            case .publicAll: return "public"
+            case .justMe: return "private"
+            case .group(let id, _): return "group:\(id)"
+            }
+        }
+        var title: String {
+            switch self {
+            case .publicAll: return "Public"
+            case .justMe: return "Just me"
+            case .group(_, let name): return name
+            }
+        }
+        var icon: String {
+            switch self {
+            case .publicAll: return "globe"
+            case .justMe: return "lock.fill"
+            case .group: return "person.2.fill"
+            }
+        }
     }
 
     private(set) var selection: Selection
 
     private init() {
-        selection = UserDefaults.standard.string(forKey: Keys.lens) == "me" ? .justMe : .publicAll
+        let audience = UserDefaults.standard.string(forKey: Keys.audience) ?? "public"
+        let title = UserDefaults.standard.string(forKey: Keys.title) ?? "Public"
+        selection = Self.selection(fromAudience: audience, title: title)
     }
 
     func set(_ selection: Selection) {
         self.selection = selection
-        UserDefaults.standard.set(selection == .justMe ? "me" : "public", forKey: Keys.lens)
+        UserDefaults.standard.set(selection.audience, forKey: Keys.audience)
+        UserDefaults.standard.set(selection.title, forKey: Keys.title)
+    }
+
+    /// If the selected group is no longer available (left/deleted), fall back to Public.
+    func resetIfMissing(from groups: [BibleGroup]) {
+        if case .group(let id, _) = selection, !groups.contains(where: { $0.id == id }) {
+            set(.publicAll)
+        }
+    }
+
+    private static func selection(fromAudience audience: String, title: String) -> Selection {
+        if audience == "private" { return .justMe }
+        if audience.hasPrefix("group:") { return .group(id: String(audience.dropFirst(6)), name: title) }
+        return .publicAll
     }
 
     /// Thread-safe snapshot for background services (matches Session's pattern).
     nonisolated static var currentAudience: String {
-        UserDefaults.standard.string(forKey: Keys.lens) == "me" ? "private" : "public"
+        UserDefaults.standard.string(forKey: Keys.audience) ?? "public"
     }
 
-    private enum Keys { static let lens = "bs_lens" }
+    private enum Keys {
+        static let audience = "bs_lens_audience"
+        static let title = "bs_lens_title"
+    }
 }

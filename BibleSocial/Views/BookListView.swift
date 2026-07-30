@@ -6,6 +6,8 @@ struct BookListView: View {
     @State private var session = Session.shared
     @State private var lens = AppLens.shared
     @State private var showingProfile = false
+    @State private var showingGroups = false
+    @State private var myGroups: [BibleGroup] = []
 
     var body: some View {
         List {
@@ -19,12 +21,19 @@ struct BookListView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
-                    Picker("Lens", selection: Binding(
-                        get: { lens.selection },
-                        set: { lens.set($0) }
-                    )) {
-                        Label("Public", systemImage: "globe").tag(AppLens.Selection.publicAll)
-                        Label("Just me", systemImage: "lock.fill").tag(AppLens.Selection.justMe)
+                    lensButton(.publicAll)
+                    lensButton(.justMe)
+                    if !myGroups.isEmpty {
+                        Divider()
+                        ForEach(myGroups) { group in
+                            lensButton(.group(id: group.id, name: group.name))
+                        }
+                    }
+                    Divider()
+                    Button {
+                        showingGroups = true
+                    } label: {
+                        Label("Manage groups…", systemImage: "person.2.badge.gearshape")
                     }
                 } label: {
                     Label(lens.selection.title, systemImage: lens.selection.icon)
@@ -42,6 +51,23 @@ struct BookListView: View {
         .sheet(isPresented: $showingProfile) {
             ProfileView(session: session)
         }
+        .sheet(isPresented: $showingGroups) {
+            GroupsView { Task { await loadGroups() } }
+        }
+        .task { await loadGroups() }
+    }
+
+    private func lensButton(_ selection: AppLens.Selection) -> some View {
+        Button {
+            lens.set(selection)
+        } label: {
+            Label(selection.title, systemImage: lens.selection == selection ? "checkmark" : selection.icon)
+        }
+    }
+
+    private func loadGroups() async {
+        myGroups = await GroupService.myGroups()
+        lens.resetIfMissing(from: myGroups)
     }
 
     @ViewBuilder
