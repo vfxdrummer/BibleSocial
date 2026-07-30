@@ -90,10 +90,13 @@ struct UsernameView: View {
         guard await ProfileService.isAvailable(normalized) else {
             status = .taken; return
         }
-        if await ProfileService.create(appleUserID: uid, username: normalized) {
+        switch await ProfileService.create(appleUserID: uid, username: normalized) {
+        case .created:
             session.setUsername(normalized)
-        } else {
-            status = .taken   // lost a race on the unique constraint
+        case .taken:
+            status = .taken
+        case .failed:
+            status = .error("Couldn't save — check your connection and that the profiles table exists, then try again.")
         }
     }
 }

@@ -5,6 +5,9 @@ import Foundation
 /// tokens yet — tighten with real auth-scoped RLS before launch.
 enum SupabaseREST {
 
+    /// A non-2xx response, carrying the status so callers can distinguish (e.g. 409 = unique conflict).
+    struct HTTPError: Error { let status: Int }
+
     static let decoder: JSONDecoder = {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .custom { decoder in
@@ -46,7 +49,18 @@ enum SupabaseREST {
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (_, response) = try await URLSession.shared.data(for: req)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw URLError(.badServerResponse)   // e.g. 409 unique violation → caller can react
+            throw HTTPError(status: http.statusCode)   // e.g. 409 unique violation, 404 missing table
+        }
+    }
+
+    static func patch(_ path: String, body: [String: Any]) async throws {
+        var req = request(path)
+        req.httpMethod = "PATCH"
+        req.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (_, response) = try await URLSession.shared.data(for: req)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw HTTPError(status: http.statusCode)
         }
     }
 
@@ -54,5 +68,24 @@ enum SupabaseREST {
         var req = request(path)
         req.httpMethod = "DELETE"
         _ = try await URLSession.shared.data(for: req)
+    }
+
+    /// Upload JPEG bytes to a public Storage bucket (upsert), returning the public URL.
+    static func uploadPublicImage(bucket: String, path: String, jpeg: Data) async -> String? {
+        guard SupabaseConfig.isConfigured else { return nil }
+        let base = SupabaseConfig.projectURL.absoluteString
+        guard let url = URL(string: base + "/storage/v1/object/\(bucket)/\(path)") else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(SupabaseConfig.anonKey)", forHTTPHeaderField: "Authorization")
+        req.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        req.setValue("true", forHTTPHeaderField: "x-upsert")   // replace an existing avatar
+        req.httpBody = jpeg
+        guard let (_, response) = try? await URLSession.shared.data(for: req),
+              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            return nil
+        }
+        return base + "/storage/v1/object/public/\(bucket)/\(path)"
     }
 }

@@ -12,6 +12,7 @@ final class Session {
 
     private(set) var appleUserID: String?
     private(set) var username: String?
+    private(set) var avatarURL: String?
 
     var phase: Phase {
         if appleUserID == nil { return .signedOut }
@@ -25,14 +26,16 @@ final class Session {
     private init() {
         appleUserID = UserDefaults.standard.string(forKey: Keys.appleUID)
         username = UserDefaults.standard.string(forKey: Keys.username)
+        avatarURL = UserDefaults.standard.string(forKey: Keys.avatarURL)
     }
 
-    /// Called after a successful Sign in with Apple. Pulls an existing username if this account has one.
+    /// Called after a successful Sign in with Apple. Pulls an existing profile if this account has one.
     func signedIn(appleUserID id: String) async {
         appleUserID = id
         UserDefaults.standard.set(id, forKey: Keys.appleUID)
-        if let existing = await ProfileService.username(for: id) {
-            setUsername(existing)
+        if let profile = await ProfileService.profile(for: id) {
+            setUsername(profile.username)
+            setAvatarURL(profile.avatar_url)
         }
     }
 
@@ -41,11 +44,19 @@ final class Session {
         UserDefaults.standard.set(name, forKey: Keys.username)
     }
 
+    func setAvatarURL(_ url: String?) {
+        avatarURL = url
+        if let url { UserDefaults.standard.set(url, forKey: Keys.avatarURL) }
+        else { UserDefaults.standard.removeObject(forKey: Keys.avatarURL) }
+    }
+
     func signOut() {
         appleUserID = nil
         username = nil
-        UserDefaults.standard.removeObject(forKey: Keys.appleUID)
-        UserDefaults.standard.removeObject(forKey: Keys.username)
+        avatarURL = nil
+        [Keys.appleUID, Keys.username, Keys.avatarURL].forEach {
+            UserDefaults.standard.removeObject(forKey: $0)
+        }
     }
 
     // Thread-safe snapshots (read from UserDefaults) so background services can read identity without
@@ -60,5 +71,6 @@ final class Session {
     private enum Keys {
         static let appleUID = "bs_apple_uid"
         static let username = "bs_username"
+        static let avatarURL = "bs_avatar_url"
     }
 }
