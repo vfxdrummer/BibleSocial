@@ -11,6 +11,7 @@ struct VerseDetailView: View {
     @State private var myVotes: [String: Int] = [:]
     @State private var draft = ""
     @State private var loading = true
+    @State private var lens = AppLens.shared
     @FocusState private var composing: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -30,13 +31,23 @@ struct VerseDetailView: View {
         .background(Brand.navy)
         .safeAreaInset(edge: .bottom) { composer }
         .task { await reload() }
+        .onChange(of: lens.selection) { _, _ in
+            loading = true
+            Task { await reload() }
+        }
     }
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 8) {
             Text(verse.reference)
                 .font(.headline)
                 .foregroundStyle(Brand.cream)
+            Label(lens.selection.title, systemImage: lens.selection.icon)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Brand.gold)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Brand.gold.opacity(0.15), in: Capsule())
             Spacer()
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill")
@@ -162,7 +173,8 @@ struct VerseDetailView: View {
 
     private var composer: some View {
         HStack(spacing: 10) {
-            TextField("Share a reflection…", text: $draft, axis: .vertical)
+            TextField(lens.selection == .justMe ? "Write a private note…" : "Share a reflection…",
+                      text: $draft, axis: .vertical)
                 .textFieldStyle(.plain)
                 .foregroundStyle(Brand.cream)
                 .focused($composing)

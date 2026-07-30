@@ -6,6 +6,12 @@ enum SocialService {
 
     private static var userID: String { Session.currentUserID }
     private static var author: String { Session.currentUsername }
+    private static var audience: String { AppLens.currentAudience }
+
+    /// Private content is scoped to the current user (client-enforced in the MVP; see audience.sql).
+    private static var scopeSuffix: String {
+        audience == "private" ? "&user_id=eq.\(userID)" : ""
+    }
 
     // MARK: - Reactions
 
@@ -13,7 +19,7 @@ enum SocialService {
 
     static func reactions(for verseID: String) async -> (counts: ReactionCounts, mine: Set<String>) {
         guard SupabaseConfig.isConfigured else { return ([:], []) }
-        let path = "reactions?verse_id=eq.\(verseID)&select=user_id,kind"
+        let path = "reactions?verse_id=eq.\(verseID)&audience=eq.\(audience)\(scopeSuffix)&select=user_id,kind"
         guard let rows: [ReactionRow] = try? await SupabaseREST.get(path) else { return ([:], []) }
         var counts: ReactionCounts = [:]
         var mine: Set<String> = []
@@ -28,11 +34,11 @@ enum SocialService {
         guard SupabaseConfig.isConfigured else { return }
         if isOn {
             try? await SupabaseREST.post("reactions", body: [
-                "verse_id": verseID, "user_id": userID, "kind": kind.rawValue,
+                "verse_id": verseID, "user_id": userID, "kind": kind.rawValue, "audience": audience,
             ])
         } else {
             try? await SupabaseREST.delete(
-                "reactions?verse_id=eq.\(verseID)&user_id=eq.\(userID)&kind=eq.\(kind.rawValue)")
+                "reactions?verse_id=eq.\(verseID)&user_id=eq.\(userID)&kind=eq.\(kind.rawValue)&audience=eq.\(audience)")
         }
     }
 
@@ -40,14 +46,14 @@ enum SocialService {
 
     static func comments(for verseID: String) async -> [Comment] {
         guard SupabaseConfig.isConfigured else { return [] }
-        let path = "comments?verse_id=eq.\(verseID)&select=id,verse_id,author,body,score,created_at&order=score.desc,created_at.desc"
+        let path = "comments?verse_id=eq.\(verseID)&audience=eq.\(audience)\(scopeSuffix)&select=id,verse_id,author,body,score,created_at&order=score.desc,created_at.desc"
         return (try? await SupabaseREST.get(path)) ?? []
     }
 
     static func postComment(_ body: String, on verseID: String) async {
         guard SupabaseConfig.isConfigured else { return }
         try? await SupabaseREST.post("comments", body: [
-            "verse_id": verseID, "user_id": userID, "author": author, "body": body,
+            "verse_id": verseID, "user_id": userID, "author": author, "body": body, "audience": audience,
         ])
     }
 

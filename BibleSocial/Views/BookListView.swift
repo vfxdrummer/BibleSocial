@@ -4,6 +4,7 @@ import SwiftUI
 struct BookListView: View {
     private let books = BibleStore.shared.books
     @State private var session = Session.shared
+    @State private var lens = AppLens.shared
     @State private var showingProfile = false
 
     var body: some View {
@@ -16,6 +17,21 @@ struct BookListView: View {
         .navigationTitle("Bible Social")
         .brandBackground()
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    Picker("Lens", selection: Binding(
+                        get: { lens.selection },
+                        set: { lens.set($0) }
+                    )) {
+                        Label("Public", systemImage: "globe").tag(AppLens.Selection.publicAll)
+                        Label("Just me", systemImage: "lock.fill").tag(AppLens.Selection.justMe)
+                    }
+                } label: {
+                    Label(lens.selection.title, systemImage: lens.selection.icon)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Brand.gold)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showingProfile = true } label: {
                     profileIcon
