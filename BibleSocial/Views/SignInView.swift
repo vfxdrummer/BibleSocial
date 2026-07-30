@@ -7,39 +7,33 @@ struct SignInView: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(spacing: 28) {
-            Spacer()
-            VStack(spacing: 18) {
-                Image("BibleSocial")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 220)
-                Text("Read, react, and discuss Scripture together.")
-                    .font(.subheadline)
-                    .foregroundStyle(Brand.creamDim)
+        ZStack {
+            Image("BibleSocialSignIn")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+
+            VStack(spacing: 12) {
+                Spacer()
+                SignInWithAppleButton(.signIn) { request in
+                    request.requestedScopes = []   // we only need the stable user id
+                } onCompletion: { result in
+                    handle(result)
+                }
+                .signInWithAppleButtonStyle(.white)
+                .frame(height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                if let error {
+                    Text(error).font(.caption).foregroundStyle(.white).multilineTextAlignment(.center)
+                }
+                Text("We never post without you. No password, no email required.")
+                    .font(.caption2)
+                    .foregroundStyle(Brand.cream.opacity(0.85))
                     .multilineTextAlignment(.center)
             }
-            Spacer()
-
-            SignInWithAppleButton(.signIn) { request in
-                request.requestedScopes = []   // we only need the stable user id
-            } onCompletion: { result in
-                handle(result)
-            }
-            .signInWithAppleButtonStyle(.white)
-            .frame(height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-
-            if let error {
-                Text(error).font(.caption).foregroundStyle(.red).multilineTextAlignment(.center)
-            }
-            Text("We never post without you. No password, no email required.")
-                .font(.caption2)
-                .foregroundStyle(Brand.creamDim)
-                .multilineTextAlignment(.center)
+            .padding(28)
         }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Brand.navy.ignoresSafeArea())
     }
 

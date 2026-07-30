@@ -34,6 +34,10 @@ final class AppLens {
             case .group: return "person.2.fill"
             }
         }
+        var isGroup: Bool {
+            if case .group = self { return true }
+            return false
+        }
     }
 
     private(set) var selection: Selection
@@ -66,6 +70,13 @@ final class AppLens {
     /// Thread-safe snapshot for background services (matches Session's pattern).
     nonisolated static var currentAudience: String {
         UserDefaults.standard.string(forKey: Keys.audience) ?? "public"
+    }
+
+    /// Where a saved verse goes: group collections in a group lens, otherwise your private ones
+    /// (Public and Just-Me both save privately, per the collections design).
+    nonisolated static var currentCollectionAudience: String {
+        let audience = currentAudience
+        return audience.hasPrefix("group:") ? audience : "private"
     }
 
     private enum Keys {

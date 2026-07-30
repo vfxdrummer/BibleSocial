@@ -12,6 +12,7 @@ struct VerseDetailView: View {
     @State private var draft = ""
     @State private var loading = true
     @State private var lens = AppLens.shared
+    @State private var showingAddToCollection = false
     @FocusState private var composing: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -49,12 +50,23 @@ struct VerseDetailView: View {
                 .padding(.vertical, 4)
                 .background(Brand.gold.opacity(0.15), in: Capsule())
             Spacer()
+            Button { showingAddToCollection = true } label: {
+                Image(systemName: "bookmark")
+                    .font(.title3)
+                    .foregroundStyle(Brand.gold)
+            }
+            .accessibilityLabel("Add to collection")
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.title2)
                     .foregroundStyle(Brand.creamDim)
             }
             .accessibilityLabel("Close")
+        }
+        .sheet(isPresented: $showingAddToCollection) {
+            AddToCollectionSheet(verse: verse)
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Brand.navy)
         }
     }
 

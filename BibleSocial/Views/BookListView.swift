@@ -13,9 +13,9 @@ struct BookListView: View {
         List {
             Section {
                 NavigationLink {
-                    TrendingView()
+                    DiscoverView()
                 } label: {
-                    Label("Trending", systemImage: "flame.fill")
+                    Label("Discover", systemImage: "sparkles")
                         .font(.headline)
                         .foregroundStyle(Brand.gold)
                 }
