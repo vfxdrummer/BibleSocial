@@ -5,10 +5,12 @@ enum ProfileService {
     struct Profile: Decodable { let id: String; let username: String; let avatar_url: String? }
     private struct Row: Decodable { let id: String; let username: String }
 
-    /// The full profile for this account, if it exists.
+    /// The full profile for this account, if it exists. Uses `select=*` (not a fixed column list) so
+    /// a schema difference — e.g. a database that predates the `avatar_url` column — can't make the
+    /// whole lookup error out and wrongly send a returning user back to the username screen.
     static func profile(for appleUserID: String) async -> Profile? {
         guard SupabaseConfig.isConfigured else { return nil }
-        let path = "profiles?id=eq.\(appleUserID)&select=id,username,avatar_url"
+        let path = "profiles?id=eq.\(appleUserID)&select=*"
         let rows: [Profile]? = try? await SupabaseREST.get(path)
         return rows?.first
     }

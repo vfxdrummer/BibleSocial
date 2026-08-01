@@ -94,7 +94,15 @@ struct UsernameView: View {
         case .created:
             session.setUsername(normalized)
         case .taken:
-            status = .taken
+            // A 409 can mean the *name* is taken — or that this account already has a profile (its id
+            // is the primary key). If it's the latter, adopt the existing profile instead of trapping
+            // the user on this screen.
+            if let existing = await ProfileService.profile(for: uid) {
+                session.setAvatarURL(existing.avatar_url)
+                session.setUsername(existing.username)
+            } else {
+                status = .taken
+            }
         case .failed:
             status = .error("Couldn't save — check your connection and that the profiles table exists, then try again.")
         }
