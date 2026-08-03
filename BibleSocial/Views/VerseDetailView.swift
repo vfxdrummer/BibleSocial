@@ -220,6 +220,7 @@ struct VerseDetailView: View {
 
     private func toggle(_ reaction: Reaction, to isOn: Bool) async {
         await SocialService.toggleReaction(reaction, on: verse.id, isOn: isOn)
+        if isOn { RatingPrompt.recordContribution() }   // engagement signal (adding, not removing)
         let (c, m) = await SocialService.reactions(for: verse.id)
         counts = c; mine = m
     }
@@ -236,6 +237,11 @@ struct VerseDetailView: View {
         guard !body.isEmpty else { return }
         draft = ""; composing = false
         await SocialService.postComment(body, on: verse.id)
+        RatingPrompt.recordContribution()
         await reload()
+        // A posted comment is a strong "invested, happy user" moment. Ask after it settles — engaged
+        // users only (≥3 contributions), once per version. (Only shows on App Store builds.)
+        try? await Task.sleep(nanoseconds: 800_000_000)
+        RatingPrompt.maybePrompt()
     }
 }
