@@ -11,6 +11,16 @@ struct ProfileView: View {
     @State private var editingUsername = false
     @State private var newName = ""
     @State private var usernameStatus: String?
+    @State private var requestedModerator = false
+
+    /// The moderation console is visible to moderators — and to you in the debug (owner) build.
+    private var canModerate: Bool {
+        #if DEBUG
+        return true
+        #else
+        return session.isModerator
+        #endif
+    }
 
     var body: some View {
         NavigationStack {
@@ -37,6 +47,8 @@ struct ProfileView: View {
                             .padding(.vertical, 6)
                     }
 
+                    moderationRow
+
                     Spacer(minLength: 20)
 
                     Button(role: .destructive) { session.signOut() } label: {
@@ -59,6 +71,40 @@ struct ProfileView: View {
                 guard let item else { return }
                 Task { await uploadAvatar(item) }
             }
+            .task {
+                await session.refreshModeratorStatus()
+                if let id = session.appleUserID {
+                    requestedModerator = await ModerationAdminService.hasRequested(userID: id)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var moderationRow: some View {
+        if canModerate {
+            NavigationLink {
+                ModerationAdminView()
+            } label: {
+                Label("Moderation", systemImage: "shield.lefthalf.filled")
+                    .foregroundStyle(Brand.gold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+            }
+        } else {
+            Button {
+                Task {
+                    await ModerationAdminService.requestToModerate(note: "")
+                    requestedModerator = true
+                }
+            } label: {
+                Label(requestedModerator ? "Moderator request sent" : "Want to be a moderator? Request here",
+                      systemImage: "shield")
+                    .foregroundStyle(requestedModerator ? Brand.creamDim : Brand.gold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+            }
+            .disabled(requestedModerator)
         }
     }
 
