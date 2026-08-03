@@ -24,6 +24,28 @@ enum ModerationService {
         ], upsertOnConflict: "blocker_id,blocked_id")
     }
 
+    static func unblock(userID blocked: String) async {
+        guard SupabaseConfig.isConfigured else { return }
+        try? await SupabaseREST.delete("blocks?blocker_id=eq.\(userID)&blocked_id=eq.\(blocked)")
+    }
+
+    /// Blocked users with their usernames resolved (for the unblock list).
+    struct BlockedUser: Identifiable {
+        let id: String        // blocked user's account id
+        let username: String?
+    }
+
+    private struct ProfileRow: Decodable { let id: String; let username: String }
+
+    static func blockedUsers() async -> [BlockedUser] {
+        let ids = await blockedUserIDs()
+        guard !ids.isEmpty else { return [] }
+        let list = ids.joined(separator: ",")
+        let profiles: [ProfileRow]? = try? await SupabaseREST.get("profiles?id=in.(\(list))&select=id,username")
+        let byID = Dictionary(uniqueKeysWithValues: (profiles ?? []).map { ($0.id, $0.username) })
+        return ids.map { BlockedUser(id: $0, username: byID[$0]) }
+    }
+
     // MARK: - Reports
 
     private struct ReportRow: Decodable { let comment_id: String? }

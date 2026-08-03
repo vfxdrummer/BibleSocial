@@ -26,6 +26,17 @@ struct ProfileView: View {
 
                     usernameSection
 
+                    Divider().overlay(Brand.cream.opacity(0.1))
+
+                    NavigationLink {
+                        BlockedUsersView()
+                    } label: {
+                        Label("Blocked users", systemImage: "person.slash")
+                            .foregroundStyle(Brand.cream)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 6)
+                    }
+
                     Spacer(minLength: 20)
 
                     Button(role: .destructive) { session.signOut() } label: {
