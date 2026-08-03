@@ -31,6 +31,7 @@ enum Reaction: String, CaseIterable, Identifiable {
 struct Comment: Identifiable, Decodable {
     let id: String
     let verse_id: String
+    let user_id: String
     let author: String
     let body: String
     let score: Int

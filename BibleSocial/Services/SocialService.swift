@@ -46,7 +46,7 @@ enum SocialService {
 
     static func comments(for verseID: String) async -> [Comment] {
         guard SupabaseConfig.isConfigured else { return [] }
-        let path = "comments?verse_id=eq.\(verseID)&audience=eq.\(audience)\(scopeSuffix)&select=id,verse_id,author,body,score,created_at&order=score.desc,created_at.desc"
+        let path = "comments?verse_id=eq.\(verseID)&audience=eq.\(audience)\(scopeSuffix)&select=id,verse_id,user_id,author,body,score,created_at&order=score.desc,created_at.desc"
         return (try? await SupabaseREST.get(path)) ?? []
     }
 

@@ -162,6 +162,22 @@ struct VerseDetailView: View {
                 HStack {
                     Text(comment.author).font(.caption.weight(.semibold)).foregroundStyle(Brand.gold)
                     Text(comment.created_at, style: .relative).font(.caption2).foregroundStyle(Brand.creamDim)
+                    Spacer()
+                    if comment.user_id != Session.currentUserID {
+                        Menu {
+                            Button(role: .destructive) { Task { await report(comment) } } label: {
+                                Label("Report comment", systemImage: "flag")
+                            }
+                            Button(role: .destructive) { Task { await block(comment) } } label: {
+                                Label("Block \(comment.author)", systemImage: "hand.raised")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.caption)
+                                .foregroundStyle(Brand.creamDim)
+                                .padding(.leading, 6)
+                        }
+                    }
                 }
                 Text(comment.body).font(.subheadline).foregroundStyle(Brand.cream)
             }
@@ -213,9 +229,24 @@ struct VerseDetailView: View {
     private func reload() async {
         let (c, m) = await SocialService.reactions(for: verse.id)
         let list = await SocialService.comments(for: verse.id)
-        let votes = await SocialService.myVotes(commentIDs: list.map(\.id))
-        counts = c; mine = m; comments = list; myVotes = votes
+        async let blockedTask = ModerationService.blockedUserIDs()
+        async let reportedTask = ModerationService.reportedCommentIDs()
+        let (blocked, reported) = await (blockedTask, reportedTask)
+        // Hide blocked users' comments and anything the user has reported.
+        let visible = list.filter { !blocked.contains($0.user_id) && !reported.contains($0.id) }
+        let votes = await SocialService.myVotes(commentIDs: visible.map(\.id))
+        counts = c; mine = m; comments = visible; myVotes = votes
         loading = false
+    }
+
+    private func report(_ comment: Comment) async {
+        await ModerationService.report(comment: comment)
+        await reload()
+    }
+
+    private func block(_ comment: Comment) async {
+        await ModerationService.block(userID: comment.user_id)
+        await reload()
     }
 
     private func toggle(_ reaction: Reaction, to isOn: Bool) async {
